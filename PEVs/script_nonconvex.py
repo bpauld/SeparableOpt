@@ -11,7 +11,6 @@ from dual_solve.stochastic_dual_subgradient import StochasticDualSubgradient
 from pev_problem import PEVProblem
 import json
 from datetime import datetime
-from milp_solver import PevMILPSolver
 
 
 def create_pevs_problem(n, m, random_seed=0):

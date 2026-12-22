@@ -11,7 +11,6 @@ from dual_solve.stochastic_dual_subgradient import StochasticDualSubgradient
 from pev_problem import PEVProblem
 import json
 from datetime import datetime
-from milp_solver import PevMILPSolver
 
 
 def create_pevs_problem(n, m, random_seed=0):
@@ -104,11 +103,6 @@ def test_function(n, m, max_number_oracle_calls,
 
     pev_problem = create_pevs_problem(n, m, random_seed=random_seed)
 
-    #milp_solver = PevMILPSolver(pev_problem=pev_problem)
-    #solver='GUROBI'
-    #u, res = milp_solver.build_and_solve(solver)
-    #print(res, u.shape)
-    #print(pev_problem.h(u), pev_problem.compute_A_ineq_dot_x(u) - 1/n * pev_problem.P_max)
 
 
     #dual subgradient solver
