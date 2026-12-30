@@ -26,17 +26,19 @@ You can then run the two-stage solver implemented in `two_stage_solver.py`
 
 ## Reproduce experiments
 
-To reproduce the experiment from the first plot on the charging of electric vehicles problem, run the following in `PEVs` folder:
-```
-$ python script.py
-```
+The experiments are on the charging of electric vehicles problem, in the `PEVs` folder. The code requires `numpy` and `scipy`, plus `matplotlib` and `jupyter` for the figures.
 
-To reproduce the experiment from the second plot on the charging of electric vehicles problem, run the following in `PEVs` folder:
-```
-$ python script_nonconvex.py
-```
+**Figures from the saved results.** The results used in the paper are in `PEVs/results*/`. To regenerate all figures without rerunning the experiments, run the notebook `PEVs/plotting.ipynb` from the `PEVs` folder. It writes the figures to `PEVs/figures/`.
 
-You can use the jupyter notebook to reproduce the plots.
+**Rerunning the experiments.** Each script writes a new `experiment-<date>.json` file to its results folder. To plot it, set `path_load` in the matching section of the notebook. Run the scripts from the `PEVs` folder:
+
+| Figure | Script | Results folder | Figure file |
+|---|---|---|---|
+| Convergence on the convex bidual | `python script.py` | `results/` | `cvx_convergence.pdf` |
+| Sensitivity to the smoothing parameter $\bar{\mu}$ | `python script_mu_sensitivity.py` | `results_mu_sensitivity/` | `mu_sensitivity.pdf`, `mu_sensitivity_stage2.pdf` |
+| Convergence on the nonconvex primal | `python script_nonconvex.py` | `results_nonconvex/` | `noncvx_convergence.pdf` |
+
+The second stage uses the Huber smoothing with $\mu = \bar{\mu}/\sqrt{K}$ and $\bar{\mu} = 600$ (argument `mu_bar_block_fw` of `TwoStageStochasticDualSubgradientBlockFrankWolfe.optimize`). Setting `mu_bar_block_fw=None` gives the squared penalty used in the first arXiv version of the paper.
 
 ## Citing our work
 
