@@ -56,7 +56,7 @@ def save_experiment(path, n, m, random_seed,
                     d_star,
                     alpha_bar_dual_sub_list, alpha_bar_two_stage_list, 
                     history_dual_sub_list, history_stoch_dual_sub_list, 
-                    history_block_FW_list):
+                    history_block_FW_list, mu_bar_block_fw=None):
     data = {
         'n':n,
         'm':m,
@@ -68,7 +68,8 @@ def save_experiment(path, n, m, random_seed,
         'alpha_bar_two_stage_list': alpha_bar_two_stage_list,
         'history_dual_sub_list': history_dual_sub_list,
         'history_stoch_dual_sub_list': history_stoch_dual_sub_list,
-        'history_block_FW_list': history_block_FW_list
+        'history_block_FW_list': history_block_FW_list,
+        'mu_bar_block_fw': mu_bar_block_fw
     }
     with open(path, 'w') as f:
         json.dump(data, f)
@@ -97,7 +98,8 @@ def test_function(n, m, max_number_oracle_calls,
                   alpha_bar_dual_sub_list=[1],
                   alpha_bar_two_stage_list=[1],
                   random_seed=0,
-                  nb_rounds=1):
+                  nb_rounds=1,
+                  mu_bar_block_fw=None):
     dimension_eq = 0
     dimension_ineq = m
 
@@ -142,7 +144,7 @@ def test_function(n, m, max_number_oracle_calls,
     history_dual_sub_list = []
     for alpha_bar_dual_sub in alpha_bar_dual_sub_list:
         alpha_bar_dual_sub = alpha_bar_dual_sub * (1 / G)
-        history_dual_sub, X_sol_dual_sub = dual_subgradient_solver.optimize(lbd_0=lbd_0, mu_0=mu_0,
+        history_dual_sub, X_sol_dual_sub, _ = dual_subgradient_solver.optimize(lbd_0=lbd_0, mu_0=mu_0,
                                                                     max_iter=max_iter_dual_subgradient,
                                                                     freq_compute_dual=freq_compute_dual,
                                                                     alpha_bar=alpha_bar_dual_sub)
@@ -166,7 +168,8 @@ def test_function(n, m, max_number_oracle_calls,
                                                                                 max_iter_block_FW=max_iter_block_FW, 
                                                                                 freq_compute_dual_cost=freq_compute_dual_stoch,
                                                                                 freq_compute_primal_cost=freq_compute_dual_stoch,
-                                                                                stepsize_strategy_block_fw='linesearch')
+                                                                                stepsize_strategy_block_fw='linesearch',
+                                                                                mu_bar_block_fw=mu_bar_block_fw)
 
             total_time_2_stage = time.time() - start_time_2_stage
             opt_primal_value_2_stage = pev_problem.h(X_sol_two_stage)
@@ -190,17 +193,20 @@ if __name__ == "__main__":
     alpha_bar_two_stage_list = [ 10]
 
     nb_rounds = 5
+    mu_bar_block_fw = 600 # approx. 2D, minimizer of the constant P_2 in Theorem 3.3
     
     pev_problem, history_dual_sub_list, history_stoch_dual_sub_list, history_block_FW_list, X_sol_dual_sub, X_sol_two_stage, d_star = test_function(n, m, 
                                                                                                                                             max_number_oracle_calls, 
                                                                                                                                             alpha_bar_dual_sub_list=alpha_bar_dual_sub_list, 
                                                                                                                                             alpha_bar_two_stage_list=alpha_bar_two_stage_list, 
                                                                                                                                             random_seed=random_seed,
-                                                                                                                                            nb_rounds=nb_rounds)
+                                                                                                                                            nb_rounds=nb_rounds,
+                                                                                                                                            mu_bar_block_fw=mu_bar_block_fw)
     date_str = datetime.now().strftime("%Y-%m-%d_%H-%M-%S")
     path = f"results/experiment-{date_str}.json"
     save_experiment(path=path, n=n, m=m, nb_rounds=nb_rounds, rho=pev_problem.rho, d_star=d_star,
                     alpha_bar_dual_sub_list=alpha_bar_dual_sub_list, alpha_bar_two_stage_list=alpha_bar_two_stage_list,
                     history_dual_sub_list=history_dual_sub_list, history_stoch_dual_sub_list=history_stoch_dual_sub_list,
-                    history_block_FW_list=history_block_FW_list, random_seed=random_seed)
+                    history_block_FW_list=history_block_FW_list, random_seed=random_seed,
+                    mu_bar_block_fw=mu_bar_block_fw)
     

@@ -6,13 +6,21 @@ from separable_opt_problem import SeparableOptProblem
 import warnings
 from utils import insert_column
 
+def huber(t, mu):
+    """Huber function psi_mu evaluated at a scalar t >= 0."""
+    return t**2 / (2 * mu) if t <= mu else t - mu / 2
+
+
 class BlockCoordinateFrankWolfe:
     
-    def __init__(self, problem:SeparableOptProblem, d_star):
+    def __init__(self, problem:SeparableOptProblem, d_star, huber_mu=None):
         """
         Args:
-            oracles: list of functions, each oracle_i(g) returns argmin_{x in D_i} <g, x>
+            huber_mu: if None, F uses the squared penalty 0.5*||.||^2 (original submission).
+                Otherwise, F uses the Huber smoothing psi_mu of ||.|| with mu = huber_mu
+                (revised version), applied to beta - d_star and to the constraint violation.
         """
+        self.huber_mu = huber_mu
         self.problem = problem
         self.h_list = problem.h_list
         self.b_eq = problem.b_eq
@@ -49,6 +57,7 @@ class BlockCoordinateFrankWolfe:
             beta_k = np.sum(beta_k_list)
             z_eq_k = np.sum(z_eq_k_list, axis=1)
             z_ineq_k = np.sum(z_ineq_k_list, axis=1)
+            index_counters = np.ones(self.n_components, dtype=int)
 
             beta_z_dic = {}
             x_dic = {}
@@ -97,6 +106,12 @@ class BlockCoordinateFrankWolfe:
             #v_k = infeasibility_k
             v_eq_k = z_eq_k - self.b_eq
             v_ineq_k = np.clip(z_ineq_k - self.b_ineq, 0, None)
+            if self.huber_mu is not None:
+                #gradient of the Huber smoothing: divide by max(mu, norm)
+                gamma_k = gamma_k / max(self.huber_mu, gamma_k)
+                norm_violation_k = np.sqrt(v_eq_k.dot(v_eq_k) + v_ineq_k.dot(v_ineq_k))
+                v_eq_k = v_eq_k / max(self.huber_mu, norm_violation_k)
+                v_ineq_k = v_ineq_k / max(self.huber_mu, norm_violation_k)
 
             #pick index at random
             ik = np.random.randint(self.n_components)
@@ -113,6 +128,7 @@ class BlockCoordinateFrankWolfe:
 
             if stepsize_strategy == "fixed":
                 rho_k = 2 * self.n_components / (k + 2*self.n_components)
+                numerator, denominator = None, None
             elif stepsize_strategy == "linesearch":
                 #if np.linalg.norm(d_ik) < 1e-6:
                     #does not matter
@@ -121,6 +137,9 @@ class BlockCoordinateFrankWolfe:
                 numerator = gamma_k * (beta_k_list[ik] - 1/self.n_components * h_ik_sik)  + v_eq_k.dot( z_eq_k_list[:, ik] - 1/self.n_components * Aeq_ik_sik) + v_ineq_k.dot( z_ineq_k_list[:, ik] - 1/self.n_components * Aineq_ik_sik)
                 denominator = ((beta_k_list[ik] - 1/self.n_components * h_ik_sik))**2 + np.linalg.norm(z_eq_k_list[:, ik] - 1/self.n_components * Aeq_ik_sik)**2 + np.linalg.norm(z_ineq_k_list[:, ik] - 1/self.n_components * Aineq_ik_sik)**2
                 rho_k = numerator / denominator
+                if self.huber_mu is not None:
+                    #short step for the (1/mu)-smooth Huber objective (exact line search for the squared penalty)
+                    rho_k = self.huber_mu * rho_k
                 if numerator < 0 and numerator > -1e-6:
                     rho_k = 0
                 if denominator == 0:
@@ -177,7 +196,11 @@ class BlockCoordinateFrankWolfe:
                 infeasibility = np.sqrt(np.linalg.norm(z_eq_k - self.b_eq)**2 + np.linalg.norm(np.clip(z_ineq_k - self.b_ineq, 0, None))**2)
                 history['infeasibility'].append(infeasibility)
                 history['primal_value'].append(beta_k)
-                fw_objective_value = 0.5 * gamma_k**2 + 0.5 * v_eq_k.dot(v_eq_k) + 0.5 * v_ineq_k.dot(v_ineq_k)
+                gap_k = max(beta_k - self.d_star, 0)
+                if self.huber_mu is None:
+                    fw_objective_value = 0.5 * gap_k**2 + 0.5 * infeasibility**2
+                else:
+                    fw_objective_value = huber(gap_k, self.huber_mu) + huber(infeasibility, self.huber_mu)
                 history['fw_objective_value'].append(fw_objective_value)
                 print(f"At iteration {k}, primal value = {beta_k}, infeasibility = {infeasibility}, rho_k = {rho_k}, numerator = {numerator}, denominator = {denominator}, fw_objective_value = {fw_objective_value}")
         

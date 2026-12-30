@@ -62,7 +62,8 @@ def save_experiment(path, n, m, random_seed,
                     cost_primal_two_stage_list,
                     infeasibility_primal_two_stage_list,
                     cost_bidual_two_stage_list,
-                    infeasibility_bidual_two_stage_list
+                    infeasibility_bidual_two_stage_list,
+                    mu_bar_block_fw=None
                     ):
     data = {
         'n':n,
@@ -79,7 +80,8 @@ def save_experiment(path, n, m, random_seed,
         'cost_primal_two_stage_list': cost_primal_two_stage_list,
         'infeasibility_primal_two_stage_list': infeasibility_primal_two_stage_list,
         'cost_bidual_two_stage_list': cost_bidual_two_stage_list,
-        'infeasibility_bidual_two_stage_list': infeasibility_bidual_two_stage_list
+        'infeasibility_bidual_two_stage_list': infeasibility_bidual_two_stage_list,
+        'mu_bar_block_fw': mu_bar_block_fw
     }
     with open(path, 'w') as f:
         json.dump(data, f)
@@ -112,7 +114,8 @@ def test_function(n, m, max_number_oracle_calls_list,
                   random_seed=0,
                   alpha_bar_dual_sub=10,
                   alpha_bar_two_stage=10,
-                  nb_rounds=1):
+                  nb_rounds=1,
+                  mu_bar_block_fw=None):
     dimension_eq = 0
     dimension_ineq = m
 
@@ -199,7 +202,8 @@ def test_function(n, m, max_number_oracle_calls_list,
                                                                 max_iter_block_FW=max_iter_block_FW, 
                                                                 freq_compute_dual_cost=freq_compute_dual_stoch,
                                                                 freq_compute_primal_cost=freq_compute_dual_stoch,
-                                                                stepsize_strategy_block_fw='linesearch')
+                                                                stepsize_strategy_block_fw='linesearch',
+                                                                mu_bar_block_fw=mu_bar_block_fw)
 
             cost_primal_value_2_stage = pev_problem.h(X_sol_two_stage)
             infeasibility_primal_2_stage = np.linalg.norm(pev_problem.compute_infeasibility(X_sol_two_stage))
@@ -235,6 +239,7 @@ if __name__ == "__main__":
     random_seed = 1
 
     nb_rounds = 5
+    mu_bar_block_fw = 600 # approx. 2D, minimizer of the constant P_2 in Theorem 3.3
     
     (pev_problem, cost_primal_dual_sub_list, 
             infeasibility_primal_dual_sub_list,
@@ -247,7 +252,8 @@ if __name__ == "__main__":
             d_star) = test_function(n, m, 
                                     max_number_oracle_calls_list, 
                                     random_seed=random_seed,
-                                    nb_rounds=nb_rounds)
+                                    nb_rounds=nb_rounds,
+                                    mu_bar_block_fw=mu_bar_block_fw)
     
     date_str = datetime.now().strftime("%Y-%m-%d_%H-%M-%S")
     path = f"results_nonconvex/experiment-{date_str}.json"
@@ -261,5 +267,6 @@ if __name__ == "__main__":
                     cost_primal_two_stage_list=cost_primal_two_stage_list,
                     infeasibility_primal_two_stage_list=infeasibility_primal_two_stage_list,
                     cost_bidual_two_stage_list=cost_bidual_two_stage_list,
-                    infeasibility_bidual_two_stage_list=infeasibility_bidual_two_stage_list)
+                    infeasibility_bidual_two_stage_list=infeasibility_bidual_two_stage_list,
+                    mu_bar_block_fw=mu_bar_block_fw)
     

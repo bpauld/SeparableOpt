@@ -24,7 +24,12 @@ class TwoStageStochasticDualSubgradientBlockFrankWolfe:
                  freq_compute_dual_cost=100,
                  freq_compute_primal_cost=100,
                  initialize_block_coordinate_FW_with_stochastic_dual_subgradient_output=True,
-                 stepsize_strategy_block_fw="fixed"):
+                 stepsize_strategy_block_fw="fixed",
+                 mu_bar_block_fw=None):
+        """
+        mu_bar_block_fw: if None, stage 2 uses the squared penalty (original submission).
+            Otherwise, stage 2 uses the Huber smoothing with mu = mu_bar_block_fw / sqrt(max_iter_block_FW).
+        """
         
         stochastic_dual_subgradient_solver = StochasticDualSubgradient(problem=self.problem)
 
@@ -35,7 +40,8 @@ class TwoStageStochasticDualSubgradientBlockFrankWolfe:
         
         d_star = np.max(np.array(history_stoch_dual_sub["dual_value"]))
 
-        block_coordinate_FW_solver = BlockCoordinateFrankWolfe(problem=self.problem, d_star=d_star)
+        huber_mu = None if mu_bar_block_fw is None else mu_bar_block_fw / np.sqrt(max_iter_block_FW)
+        block_coordinate_FW_solver = BlockCoordinateFrankWolfe(problem=self.problem, d_star=d_star, huber_mu=huber_mu)
 
         #if initialize_block_coordinate_FW_with_stochastic_dual_subgradient_output:
         #    X0 = X
